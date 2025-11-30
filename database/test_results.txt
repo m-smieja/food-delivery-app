@@ -1,0 +1,142 @@
+=====================================================
+  TESTOWANIE BAZY DANYCH FOOD DELIVERY
+  Projekt: Bazy Danych - Etap II
+=====================================================
+
+📋 Rozpoczynam testy...
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 ZADANIE 4.2.1: Integralność semantyczna
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SET
+============================================
+TEST 4.1: Ocena poza zakresem (1-5)
+OCZEKIWANY REZULTAT: BŁĄD
+============================================
+psql:tests/test_4.2.1_semantyczna.sql:14: ERROR:  new row for relation "rating" violates check constraint "rating_rating_value_check"
+DETAIL:  Failing row contains (13, 1, 1, 1, null, 9, null).
+
+============================================
+TEST 4.2: Ujemna cena dania
+OCZEKIWANY REZULTAT: BŁĄD
+============================================
+psql:tests/test_4.2.1_semantyczna.sql:25: ERROR:  new row for relation "dish" violates check constraint "dish_price_check"
+DETAIL:  Failing row contains (19, 1, 1, Danie ujemne, -10.00).
+
+============================================
+TEST 4.3: Zerowa ilość w zamówieniu
+OCZEKIWANY REZULTAT: BŁĄD
+============================================
+psql:tests/test_4.2.1_semantyczna.sql:36: ERROR:  new row for relation "order_contents" violates check constraint "order_contents_quantity_check"
+DETAIL:  Failing row contains (33, 1, 1, 0, 25.00).
+
+✅ Wszystkie testy semantyczne zakończone
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 ZADANIE 4.2.2: Integralność encji
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SET
+============================================
+TEST 4.4: Duplikat status_name (UNIQUE)
+OCZEKIWANY REZULTAT: BŁĄD
+============================================
+psql:tests/test_4.2.2_encji.sql:13: ERROR:  duplicate key value violates unique constraint "order_status_status_name_key"
+DETAIL:  Key (status_name)=(W przygotowaniu) already exists.
+
+============================================
+TEST 4.5: Druga ocena dla tego samego zamówienia
+OCZEKIWANY REZULTAT: BŁĄD
+============================================
+psql:tests/test_4.2.2_encji.sql:24: ERROR:  duplicate key value violates unique constraint "rating_order_id_key"
+DETAIL:  Key (order_id)=(1) already exists.
+
+✅ Wszystkie testy integralności encji zakończone
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 ZADANIE 4.2.3: Integralność referencyjna
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SET
+============================================
+TEST 4.6: Danie do nieistniejącej restauracji
+OCZEKIWANY REZULTAT: BŁĄD
+============================================
+psql:tests/test_4.2.3_referencyjna.sql:14: ERROR:  insert or update on table "dish" violates foreign key constraint "fk_restaurant"
+DETAIL:  Key (restaurant_id)=(999) is not present in table "restaurant".
+
+============================================
+TEST 4.7: Zamówienie przez nieistniejącego klienta
+OCZEKIWANY REZULTAT: BŁĄD
+============================================
+psql:tests/test_4.2.3_referencyjna.sql:25: ERROR:  insert or update on table "food_order" violates foreign key constraint "fk_customer"
+DETAIL:  Key (customer_id)=(999) is not present in table "customer".
+
+✅ Wszystkie testy integralności referencyjnej zakończone
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 ZADANIE 4.2.4: Akcje kaskadowe
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+============================================
+TEST 4.9: ON DELETE SET NULL (POPRAWIONY)
+============================================
+psql:tests/test_4.2.4_kaskadowe.sql:43: NOTICE:  Utworzono testowego kuriera ID: 4
+psql:tests/test_4.2.4_kaskadowe.sql:43: NOTICE:  Utworzono zamówienie ID: 25 z kurierem ID: 4
+psql:tests/test_4.2.4_kaskadowe.sql:43: NOTICE:  Courier_id przed usunięciem: 4
+psql:tests/test_4.2.4_kaskadowe.sql:43: NOTICE:  ✅ SET NULL działa poprawnie - courier_id został ustawiony na NULL
+DO
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 ZADANIE 4.3: Logika biznesowa
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SET
+============================================
+TEST 4.11: Funkcja f_zloz_zamowienie (SUKCES)
+============================================
+psql:tests/test_4.3_logika_biznesowa.sql:28: NOTICE:  Składanie zamówienia...
+psql:tests/test_4.3_logika_biznesowa.sql:28: NOTICE:  Utworzono zamówienie o ID: 26
+DO
+
+============================================
+TEST 4.12: Weryfikacja triggera trg_przelicz_kwote
+============================================
+Sprawdzenie kwoty zamówienia (powinno być 37.00):
+ order_id | total_amount 
+----------+--------------
+       26 |        37.00
+(1 row)
+
+
+============================================
+TEST 4.13: Weryfikacja triggera trg_log_status_change (INSERT)
+============================================
+Historia statusów (powinien być wpis "Oczekuje na przyjęcie"):
+ order_id |      status_name      
+----------+-----------------------
+       26 | Oczekuje na przyjęcie
+(1 row)
+
+
+============================================
+TEST 4.14: Weryfikacja triggera trg_log_status_change (UPDATE)
+============================================
+Zmiana statusu na "W przygotowaniu"...
+UPDATE 1
+Historia statusów (powinny być 2 wpisy):
+ order_id |     stary_status      |      nowy_status      |       change_timestamp        
+----------+-----------------------+-----------------------+-------------------------------
+       26 | NULL                  | Oczekuje na przyjęcie | 2025-11-22 13:37:53.90716+01
+       26 | Oczekuje na przyjęcie | W przygotowaniu       | 2025-11-22 13:37:53.910578+01
+(2 rows)
+
+
+============================================
+TEST 4.15: Funkcja f_zloz_zamowienie (BŁĄD WALIDACJI)
+OCZEKIWANY REZULTAT: BŁĄD
+============================================
+psql:tests/test_4.3_logika_biznesowa.sql:102: NOTICE:  Przechwycono oczekiwany błąd: Minimalna kwota zamówienia (35.00.2f) nie została osiągnięta. Twoje zamówienie (25.00.2f) zostało anulowane.
+DO
+
+✅ Wszystkie testy logiki biznesowej zakończone
+
+=====================================================
+  🎉 WSZYSTKIE TESTY ZAKOŃCZONE!
+=====================================================
